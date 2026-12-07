@@ -12,6 +12,8 @@ import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasmoid
+import org.kde.plasma.plasma5support as P5Support
 
 PlasmaExtras.Representation {
     id: dialog
@@ -129,6 +131,16 @@ PlasmaExtras.Representation {
                     onActiveFocusChanged: if (activeFocus) scrollView.positionViewAtItem(this)
                 }
 
+                PlasmaComponents3.Button {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    icon.name: "video-display"
+                    text: i18n("Put the monitors to sleep")
+                    onClicked: {
+                        Plasmoid.expanded = false;
+                        monitorPowerSource.connectSource("/home/blackbox/.local/bin/monitors-toggle");
+                    }
+                }
+
                 UsbPdItem {
                     width: parent.width
                     visible: dialog.usbPdWatts.length > 0 || dialog.dockName.length > 0
@@ -222,6 +234,15 @@ PlasmaExtras.Representation {
 
                 onActiveFocusChanged: if (activeFocus) scrollView.positionViewAtItem(this)
             }
+        }
+    }
+
+    P5Support.DataSource {
+        id: monitorPowerSource
+        engine: "executable"
+        connectedSources: []
+        onNewData: function(sourceName, data) {
+            disconnectSource(sourceName);
         }
     }
 }

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Toggle all monitors' power (DPMS) without disabling them in KScreen,
+# so the layout, window positions and output registration stay intact.
+if kscreen-doctor --dpms show 2>/dev/null | grep -q ': on$'; then
+    sleep 0.5    # let the click/key release pass, or it wakes the screens again
+    exec kscreen-doctor --dpms off
+else
+    exec kscreen-doctor --dpms on
+fi

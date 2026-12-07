@@ -34,6 +34,11 @@ The helper paths in `contents/ui/main.qml` currently point to this user's home;
 adjust them for another user.
 Reload Plasma and add **Power & Battery with USB-C**.
 
+The popup's **Put the monitors to sleep** button runs `scripts/monitors-toggle`,
+installed as `/home/blackbox/.local/bin/monitors-toggle`. It powers the screens
+off with `kscreen-doctor --dpms off` (Wayland only), so the outputs stay enabled
+in KScreen and the layout is kept; any mouse or keyboard input wakes them.
+
 The applet uses installed KDE private battery APIs and plasma5support.
 Compatibility with other Plasma versions is not established. The reader
 currently selects the first Thunderbolt device and first online UCSI supply;
