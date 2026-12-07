@@ -59,6 +59,23 @@ for supply in /sys/class/power_supply/ucsi-source-psy-*; do
     break
 done
 
-printf 'usbpd\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+battery_watts=""
+battery_status=""
+for battery in /sys/class/power_supply/BAT*; do
+    [[ -r $battery/status ]] || continue
+    battery_status=$(<"$battery/status")
+    if [[ -r $battery/power_now ]]; then
+        battery_power=$(<"$battery/power_now")
+        battery_watts=$(LC_ALL=C awk -v p="$battery_power" 'BEGIN { if (p ~ /^-?[0-9]+$/) printf "%.1f", (p < 0 ? -p : p) / 1000000 }')
+    elif [[ -r $battery/current_now && -r $battery/voltage_now ]]; then
+        battery_current=$(<"$battery/current_now")
+        battery_voltage=$(<"$battery/voltage_now")
+        battery_watts=$(LC_ALL=C awk -v a="$battery_current" -v v="$battery_voltage" 'BEGIN { if (a ~ /^-?[0-9]+$/ && v ~ /^[0-9]+$/) printf "%.1f", (a < 0 ? -a : a) * v / 1000000000000 }')
+    fi
+    break
+done
+
+printf 'usbpd\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
     "$watts" "$voltage" "$current" "$usb_type" "$dock_name" \
-    "$dock_authorized" "$thunderbolt_link" "$pd_revision" "$power_role"
+    "$dock_authorized" "$thunderbolt_link" "$pd_revision" "$power_role" \
+    "$battery_watts" "$battery_status"

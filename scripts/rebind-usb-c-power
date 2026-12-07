@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 David (davidwkr)
+# SPDX-License-Identifier: LGPL-2.0-or-later
+
+exec pkexec /usr/local/libexec/rebind-acer-ucsi

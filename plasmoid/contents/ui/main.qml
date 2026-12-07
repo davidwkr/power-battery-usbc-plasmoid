@@ -28,6 +28,8 @@ PlasmoidItem {
     id: batterymonitor
 
     property string usbPdWatts: ""
+    property string batteryWatts: ""
+    property string batteryPowerStatus: ""
     property string usbPdVolts: ""
     property string usbPdAmps: ""
     property string usbPdProtocol: ""
@@ -36,6 +38,17 @@ PlasmoidItem {
     property string thunderboltLink: ""
     property string usbPdRevision: ""
     property string usbPowerRole: ""
+    property bool usbPdRebindBusy: false
+    property string usbPdRebindMessage: ""
+
+    function rebindUsbPd(): void {
+        if (usbPdRebindBusy || usbPdWatts.length > 0 || batteryControl.state !== BatteryControlModel.Charging) {
+            return;
+        }
+        usbPdRebindBusy = true;
+        usbPdRebindMessage = i18n("Requesting authorization…");
+        usbPdRebindSource.connectSource("/home/blackbox/.local/bin/rebind-usb-c-power");
+    }
 
     PowerProfilesControl {
         id: powerProfilesControl
@@ -200,7 +213,7 @@ PlasmoidItem {
         }
 
         if (usbPdWatts) {
-            parts.push("USB-C: " + usbPdVolts + " V · " + usbPdAmps + " A · " + usbPdWatts + " W");
+            parts.push("USB-C negotiated: " + usbPdVolts + " V · " + usbPdAmps + " A · " + usbPdWatts + " W");
         }
 
         return parts.join("\n");
@@ -303,6 +316,8 @@ PlasmoidItem {
         profileHolds: powerProfilesControl.profileHolds
         isTlpInstalled: powerProfilesControl.isTlpInstalled
         usbPdWatts: batterymonitor.usbPdWatts
+        batteryWatts: batterymonitor.batteryWatts
+        batteryPowerStatus: batterymonitor.batteryPowerStatus
         usbPdVolts: batterymonitor.usbPdVolts
         usbPdAmps: batterymonitor.usbPdAmps
         usbPdProtocol: batterymonitor.usbPdProtocol
@@ -311,6 +326,11 @@ PlasmoidItem {
         thunderboltLink: batterymonitor.thunderboltLink
         usbPdRevision: batterymonitor.usbPdRevision
         usbPowerRole: batterymonitor.usbPowerRole
+        canRebindUsbPd: batteryControl.state === BatteryControlModel.Charging && batterymonitor.usbPdWatts.length === 0
+        usbPdRebindBusy: batterymonitor.usbPdRebindBusy
+        usbPdRebindMessage: batterymonitor.usbPdRebindMessage
+
+        onRebindUsbPdRequested: batterymonitor.rebindUsbPd()
 
         onActivateProfileRequested: profile => {
             batterymonitor.activateProfileRequested(profile);
@@ -330,6 +350,8 @@ PlasmoidItem {
             disconnectSource(sourceName);
             if (!output) {
                 batterymonitor.usbPdWatts = "";
+                batterymonitor.batteryWatts = "";
+                batterymonitor.batteryPowerStatus = "";
                 batterymonitor.usbPdVolts = "";
                 batterymonitor.usbPdAmps = "";
                 batterymonitor.usbPdProtocol = "";
@@ -346,6 +368,39 @@ PlasmoidItem {
             batterymonitor.thunderboltLink = fields[7] || "";
             batterymonitor.usbPdRevision = fields[8] || "";
             batterymonitor.usbPowerRole = fields[9] || "";
+            batterymonitor.batteryWatts = fields[10] || "";
+            batterymonitor.batteryPowerStatus = fields[11] || "";
+            if (batterymonitor.usbPdWatts.length > 0 && usbPdRebindCheck.running) {
+                usbPdRebindCheck.stop();
+                batterymonitor.usbPdRebindMessage = i18n("USB-C power reading restored.");
+            }
+        }
+    }
+
+    P5Support.DataSource {
+        id: usbPdRebindSource
+        engine: "executable"
+        connectedSources: []
+        onNewData: function(sourceName, data) {
+            disconnectSource(sourceName);
+            batterymonitor.usbPdRebindBusy = false;
+            if (Number(data["exit code"]) === 0) {
+                batterymonitor.usbPdRebindMessage = i18n("Driver rebound; checking USB-C power…");
+                usbPdRebindCheck.restart();
+                usbPdSource.connectSource("/home/blackbox/.local/bin/read-usb-pd-status");
+            } else {
+                batterymonitor.usbPdRebindMessage = i18n("Authorization canceled or driver rebind failed.");
+            }
+        }
+    }
+
+    Timer {
+        id: usbPdRebindCheck
+        interval: 8000
+        onTriggered: {
+            if (batterymonitor.usbPdWatts.length === 0) {
+                batterymonitor.usbPdRebindMessage = i18n("Driver rebound, but USB-C power is still unavailable.");
+            }
         }
     }
 

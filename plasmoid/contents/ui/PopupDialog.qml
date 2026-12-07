@@ -32,6 +32,8 @@ PlasmaExtras.Representation {
     property bool isTlpInstalled
 
     property string usbPdWatts
+    property string batteryWatts
+    property string batteryPowerStatus
     property string usbPdVolts
     property string usbPdAmps
     property string usbPdProtocol
@@ -40,6 +42,11 @@ PlasmaExtras.Representation {
     property string thunderboltLink
     property string usbPdRevision
     property string usbPowerRole
+    property bool canRebindUsbPd
+    property bool usbPdRebindBusy
+    property string usbPdRebindMessage
+
+    signal rebindUsbPdRequested()
 
     // List of currently requested power management inhibitions (applications that
     // are blocking sleep and screen locking). Not all are necessarily active.
@@ -135,6 +142,27 @@ PlasmaExtras.Representation {
                     pdRevision: dialog.usbPdRevision
                     powerRole: dialog.usbPowerRole
                 }
+
+                RowLayout {
+                    width: parent.width
+                    visible: dialog.canRebindUsbPd || dialog.usbPdRebindBusy || dialog.usbPdRebindMessage.length > 0
+
+                    PlasmaComponents3.Button {
+                        visible: dialog.canRebindUsbPd || dialog.usbPdRebindBusy
+                        enabled: !dialog.usbPdRebindBusy
+                        text: dialog.usbPdRebindBusy ? i18n("Resetting USB-C controller…") : i18n("Restore USB-C power reading")
+                        onClicked: dialog.rebindUsbPdRequested()
+                    }
+
+                    PlasmaComponents3.Label {
+                        Layout.fillWidth: true
+                        text: dialog.usbPdRebindMessage.length > 0
+                            ? dialog.usbPdRebindMessage
+                            : i18n("Temporarily disconnects USB-C devices; requires administrator authorization.")
+                        wrapMode: Text.WordWrap
+                        textFormat: Text.PlainText
+                    }
+                }
             }
 
             delegate: BatteryItem {
@@ -143,6 +171,8 @@ PlasmaExtras.Representation {
                 batteryPercent: Percent
                 batteryCapacity: Capacity
                 batteryEnergy: Energy
+                batteryWatts: dialog.batteryWatts
+                batteryPowerStatus: dialog.batteryPowerStatus
                 batteryPluggedIn: PluggedIn
                 batteryIsPowerSupply: IsPowerSupply
                 batteryChargeState: ChargeState

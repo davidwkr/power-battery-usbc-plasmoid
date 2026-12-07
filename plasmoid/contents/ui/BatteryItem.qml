@@ -1,4 +1,5 @@
 /*
+    SPDX-FileCopyrightText: 2026 David (davidwkr)
     SPDX-FileCopyrightText: 2012-2013 Daniel Nicoletti <dantti12@gmail.com>
     SPDX-FileCopyrightText: 2013-2015 Kai Uwe Broulik <kde@privat.broulik.de>
 
@@ -23,6 +24,8 @@ PlasmaComponents3.ItemDelegate {
     property int batteryCapacity: 0
 
     property real batteryEnergy: 0.0
+    property string batteryWatts: ""
+    property string batteryPowerStatus: ""
 
     // NOTE: According to the UPower spec this property is only valid for primary batteries, however
     // UPower seems to set the Present property false when a device is added but not probed yet
@@ -215,6 +218,20 @@ PlasmaComponents3.ItemDelegate {
                 readonly property bool healthRowVisible: root.batteryIsPowerSupply
                     && root.batteryCapacity !== ""
                     && !root.isBroken
+
+                LeftLabel {
+                    text: root.batteryPowerStatus === "Charging" ? i18n("Battery charging:")
+                        : root.batteryPowerStatus === "Discharging" ? i18n("Battery discharging:")
+                        : i18n("Battery power:")
+                    visible: root.batteryIsPowerSupply && root.batteryPluggedIn
+                }
+
+                RightLabel {
+                    text: root.batteryWatts !== ""
+                        ? i18nc("Battery power in watts", "%1 W", root.batteryWatts)
+                        : i18n("Unavailable")
+                    visible: root.batteryIsPowerSupply && root.batteryPluggedIn
+                }
 
                 LeftLabel {
                     text: i18n("Battery Health:")

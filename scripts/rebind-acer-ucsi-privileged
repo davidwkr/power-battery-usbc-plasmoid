@@ -1,0 +1,25 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 David (davidwkr)
+# SPDX-License-Identifier: LGPL-2.0-or-later
+
+set -eu
+
+if [ "$(cat /sys/class/dmi/id/product_name)" != 'Swift SFG16-A71T' ] ||
+   [ "$(cat /sys/class/dmi/id/bios_version)" != 'V1.07' ]; then
+    echo 'Unsupported Acer model or BIOS' >&2
+    exit 1
+fi
+
+driver=/sys/bus/platform/drivers/ucsi_acpi
+device=USBC000:00
+
+if [ ! -L "$driver/$device" ]; then
+    echo 'Acer UCSI device is not bound' >&2
+    exit 1
+fi
+
+trap 'printf %s "$device" > "$driver/bind"' EXIT
+printf %s "$device" > "$driver/unbind"
+sleep 2
+printf %s "$device" > "$driver/bind"
+trap - EXIT

@@ -22,8 +22,16 @@ sysfs. Dock-only fields are hidden for standalone USB-C chargers.
 This is currently a personal Plasma 6.7 installation, not a portable package.
 Copy `plasmoid/` to the user plasmoid directory as
 `local.powerandbattery.usbpd`, and install `scripts/read-usb-pd-status` as an
-executable helper. The helper path in `contents/ui/main.qml` currently points
-to `/home/blackbox/.local/bin/read-usb-pd-status`; adjust it for another user.
+executable helper. Install `scripts/rebind-acer-ucsi-privileged` as a root-owned
+executable at `/usr/local/libexec/rebind-acer-ucsi`, and
+`scripts/rebind-usb-c-power` at `/home/blackbox/.local/bin/rebind-usb-c-power`.
+The widget shows a recovery button while the battery is charging and UCSI
+power data is missing. Clicking it asks for administrator authorization through
+`pkexec`, briefly rebinds the Acer UCSI device, and reports whether the power
+reading returns. The rebind can briefly disconnect USB-C devices and dock
+connections. The helper checks this laptop's model and BIOS before acting.
+The helper paths in `contents/ui/main.qml` currently point to this user's home;
+adjust them for another user.
 Reload Plasma and add **Power & Battery with USB-C**.
 
 The applet uses installed KDE private battery APIs and plasma5support.
